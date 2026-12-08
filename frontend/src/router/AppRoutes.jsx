@@ -90,6 +90,7 @@ export const AppRoutes = () => {
       {/* ── Public Routes with Navbar/Footer ── */}
       <Route path="/" element={<MainLayout />}>
         <Route index element={<Home />} />
+        <Route path="explore" element={<Explore />} />
       </Route>
 
       {/* ── Dashboard Routes (protected, collapsible sidebar layout) ── */}

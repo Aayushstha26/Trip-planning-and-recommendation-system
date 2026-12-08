@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { groupApi } from '@/api/groupApi'
-
+import { RECOMMENDATION_KEYS } from './useRecommendations'
 
 export const GROUP_KEYS = {
   all: ['groups'],
@@ -101,6 +101,24 @@ export const useRemoveMember = (options = {}) => {
     ...mutationOptions,
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: GROUP_KEYS.detail(variables.groupId) })
+      queryClient.invalidateQueries({ queryKey: RECOMMENDATION_KEYS.group(variables.groupId) })
+      if (onSuccess) {
+        onSuccess(data, variables, context)
+      }
+    },
+  })
+}
+
+export const useSelectDestination = (options = {}) => {
+  const queryClient = useQueryClient()
+  const { onSuccess, ...mutationOptions } = options
+
+  return useMutation({
+    mutationFn: ({ groupId, destinationId }) => groupApi.selectDestination(groupId, destinationId),
+    ...mutationOptions,
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: GROUP_KEYS.detail(variables.groupId) })
+      queryClient.invalidateQueries({ queryKey: GROUP_KEYS.myGroups() })
       if (onSuccess) {
         onSuccess(data, variables, context)
       }
