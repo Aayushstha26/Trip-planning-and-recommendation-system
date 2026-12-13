@@ -19,7 +19,6 @@ import {
   UserX,
   Shield,
   Loader2,
-  Sparkles,
   SlidersHorizontal,
   ChevronRight,
 } from "lucide-react";
@@ -428,7 +427,7 @@ export const TripDetails = () => {
                   : "none",
             }}
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Compass className="h-3.5 w-3.5" />
             <span>Recommendations</span>
             {allReady && (
               <span
@@ -454,7 +453,7 @@ export const TripDetails = () => {
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-amber-500 font-bold">
-              <Sparkles className="h-3.5 w-3.5" /> Action needed: Set your
+              <SlidersHorizontal className="h-3.5 w-3.5" /> Action needed: Set your
               travel preferences
             </span>
           )}
@@ -476,7 +475,7 @@ export const TripDetails = () => {
               >
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-2xl bg-amber-500/10 flex items-center justify-center shrink-0">
-                    <Sparkles className="h-5 w-5 text-amber-500" />
+                    <SlidersHorizontal className="h-5 w-5 text-amber-500" />
                   </div>
                   <div>
                     <h4
@@ -642,7 +641,7 @@ export const TripDetails = () => {
                                   color: "var(--theme-border-highlight)",
                                 }}
                               >
-                                <Sparkles className="h-3 w-3" />
+                                <SlidersHorizontal className="h-3 w-3" />
                                 <span>+ Set Preferences</span>
                               </button>
                             ) : (
@@ -685,7 +684,7 @@ export const TripDetails = () => {
                   }}
                 >
                   <div className="flex items-center gap-2">
-                    <Sparkles
+                    <MapPin
                       className="h-5 w-5"
                       style={{ color: "var(--theme-border-highlight)" }}
                     />
@@ -733,7 +732,7 @@ export const TripDetails = () => {
                         onClick={() => setTab("recommendations")}
                         className="w-full rounded-xl font-bold text-xs cursor-pointer"
                       >
-                        <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                        <Compass className="h-3.5 w-3.5 mr-1.5" />
                         {isOwner ? "View / Change Matches" : "View Group Matches"}
                       </Button>
                     </div>
@@ -760,7 +759,7 @@ export const TripDetails = () => {
                             color: "var(--theme-btn-text, #06110d)",
                           }}
                         >
-                          <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                          <Compass className="h-3.5 w-3.5 mr-1.5" />
                           View Recommendations
                         </Button>
                       ) : (

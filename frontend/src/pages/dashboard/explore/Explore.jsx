@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Compass,
   Mountain,
@@ -12,15 +13,19 @@ import { useDestinations } from "@/hooks/useDestinations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DestinationCard, DestinationDetailModal } from "./components";
+import { DestinationCard } from "./components";
 
 const PAGE_LIMIT = 9;
 
 export default function Explore() {
+  const location = useLocation();
+  const detailBasePath = location.pathname.startsWith("/dashboard")
+    ? "/dashboard/explore"
+    : "/explore";
+
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [selectedDestination, setSelectedDestination] = useState(null);
 
   useEffect(() => {
     const trimmed = search.trim();
@@ -243,7 +248,7 @@ export default function Explore() {
               <DestinationCard
                 key={dest.id}
                 destination={dest}
-                onSelect={setSelectedDestination}
+                to={`${detailBasePath}/${dest.id}`}
               />
             ))}
           </div>
@@ -283,13 +288,6 @@ export default function Explore() {
           )}
         </>
       )}
-
-      {/* Destination Details Modal */}
-      <DestinationDetailModal
-        key={selectedDestination?.id || "closed"}
-        destination={selectedDestination}
-        onClose={() => setSelectedDestination(null)}
-      />
     </div>
   );
 }

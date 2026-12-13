@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   User,
   Shield,
-  Sparkles,
+  Lightbulb,
   ChevronRight,
   AlertTriangle,
   Trash2,
@@ -152,7 +152,7 @@ export default function Profile() {
             }}
           >
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles
+              <Lightbulb
                 className="w-3.5 h-3.5"
                 style={{ color: "var(--theme-border-highlight)" }}
               />

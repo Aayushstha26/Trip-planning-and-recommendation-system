@@ -1,2 +1,2 @@
 export * from "./DestinationCard";
-export * from "./DestinationDetailModal";
+export * from "./TripAssignmentCard";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  Sparkles,
+  Compass,
   Check,
   MapPin,
   Clock,
@@ -194,7 +194,7 @@ export const RecommendationsPanel = ({ group, isOwner }) => {
       >
         <div>
           <div className="flex items-center gap-2">
-            <Sparkles
+            <Compass
               className="h-4 w-4"
               style={{ color: "var(--theme-border-highlight)" }}
             />

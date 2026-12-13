@@ -12,6 +12,7 @@ import Overview from "../pages/dashboard/overview/Overview";
 import Planner from "../pages/dashboard/planner/Planner";
 import TripDetails from "../pages/dashboard/planner/TripDetails";
 import Explore from "../pages/dashboard/explore/Explore";
+import DestinationDetails from "../pages/dashboard/explore/DestinationDetails";
 import Profile from "../pages/dashboard/profile/Profile";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminUsers from "../pages/admin/AdminUsers";
@@ -91,6 +92,7 @@ export const AppRoutes = () => {
       <Route path="/" element={<MainLayout />}>
         <Route index element={<Home />} />
         <Route path="explore" element={<Explore />} />
+        <Route path="explore/:id" element={<DestinationDetails />} />
       </Route>
 
       {/* ── Dashboard Routes (protected, collapsible sidebar layout) ── */}
@@ -101,6 +103,7 @@ export const AppRoutes = () => {
           <Route path="planner" element={<Planner />} />
           <Route path="planner/:id" element={<TripDetails />} />
           <Route path="explore" element={<Explore />} />
+          <Route path="explore/:id" element={<DestinationDetails />} />
           <Route path="profile" element={<Profile />} />
         </Route>
       </Route>

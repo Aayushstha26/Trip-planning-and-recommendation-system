@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { MapPin, Clock, Wallet, Mountain, ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -22,7 +23,7 @@ const DIFFICULTY_STYLES = {
 const formatSeasonShort = (month) =>
   month ? month.slice(0, 1) + month.slice(1, 3).toLowerCase() : "";
 
-export function DestinationCard({ destination, onSelect }) {
+export function DestinationCard({ destination, to }) {
   const diff = DIFFICULTY_STYLES[destination.difficulty] || DIFFICULTY_STYLES.EASY;
   const seasons = Array.isArray(destination.bestSeasons)
     ? destination.bestSeasons
@@ -30,16 +31,8 @@ export function DestinationCard({ destination, onSelect }) {
   const tags = Array.isArray(destination.tags) ? destination.tags : [];
 
   return (
-    <article
-      onClick={() => onSelect(destination)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(destination);
-        }
-      }}
-      role="button"
-      tabIndex={0}
+    <Link
+      to={to || `/explore/${destination.id}`}
       className="group rounded-3xl border overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-xl cursor-pointer text-left"
       style={{
         backgroundColor: "var(--theme-surface-solid)",
@@ -219,7 +212,7 @@ export function DestinationCard({ destination, onSelect }) {
           )}
         </div>
       )}
-    </article>
+    </Link>
   );
 }
 

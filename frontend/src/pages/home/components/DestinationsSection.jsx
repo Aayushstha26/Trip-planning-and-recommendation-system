@@ -130,7 +130,7 @@ export default function DestinationsSection() {
                 return (
                   <Link
                     key={d.id}
-                    to="/explore"
+                    to={`/explore/${d.id}`}
                     className="group rounded-2xl overflow-hidden border flex flex-col justify-between transition-all duration-250 hover:-translate-y-2 hover:shadow-2xl"
                     style={{
                       background: 'var(--theme-surface)',
