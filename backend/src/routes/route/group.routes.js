@@ -10,6 +10,7 @@ import {
   selectDestinationSchema,
 } from "../../module/Group/group.validation.js";
 import * as groupController from "../../module/Group/group.controller.js";
+import voteRoutes from "./vote.routes.js";
 
 const router = Router();
 
@@ -40,5 +41,7 @@ router.delete(
   validate(removeMemberSchema, "params"),
   groupController.removeMember
 );
+
+router.use("/:id/votes", voteRoutes);
 
 export default router;

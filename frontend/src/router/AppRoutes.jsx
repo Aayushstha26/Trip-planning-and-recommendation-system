@@ -11,6 +11,7 @@ import SignUp from "../pages/auth/SignUp";
 import Overview from "../pages/dashboard/overview/Overview";
 import Planner from "../pages/dashboard/planner/Planner";
 import TripDetails from "../pages/dashboard/planner/TripDetails";
+import TripVotingPage from "../pages/dashboard/planner/TripVotingPage";
 import Explore from "../pages/dashboard/explore/Explore";
 import DestinationDetails from "../pages/dashboard/explore/DestinationDetails";
 import Profile from "../pages/dashboard/profile/Profile";
@@ -102,6 +103,7 @@ export const AppRoutes = () => {
           <Route path="trips" element={<Navigate to="/dashboard/planner" replace />} />
           <Route path="planner" element={<Planner />} />
           <Route path="planner/:id" element={<TripDetails />} />
+          <Route path="planner/:id/vote" element={<TripVotingPage />} />
           <Route path="explore" element={<Explore />} />
           <Route path="explore/:id" element={<DestinationDetails />} />
           <Route path="profile" element={<Profile />} />

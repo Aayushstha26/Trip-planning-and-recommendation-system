@@ -21,6 +21,7 @@ import {
   Loader2,
   SlidersHorizontal,
   ChevronRight,
+  Vote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,16 @@ import {
   GroupConsensusPanel,
   RecommendationsPanel,
 } from "./components";
+
+const getRecStorageKey = (id) => `losttrail:rec-requested:${id}`;
+
+const hasStoredRecRequest = (id) => {
+  try {
+    return Boolean(id && localStorage.getItem(getRecStorageKey(id)) === "1");
+  } catch {
+    return false;
+  }
+};
 
 export const TripDetails = () => {
   const { id: groupId } = useParams();
@@ -61,7 +72,7 @@ export const TripDetails = () => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [recommendationsRequested, setRecommendationsRequested] = useState(false);
+  const [requestedMap, setRequestedMap] = useState({});
 
   const { data: group, isLoading, isError, error } = useGroupDetails(groupId);
 
@@ -69,9 +80,30 @@ export const TripDetails = () => {
   const submittedCount = members.filter((m) => Boolean(m.preference)).length;
   const allReady = members.length > 0 && submittedCount === members.length;
 
+  const recommendationsRequested =
+    allReady &&
+    (Boolean(requestedMap[groupId]) ||
+      hasStoredRecRequest(groupId) ||
+      Boolean(group?.destinationId));
+
   useEffect(() => {
-    if (!allReady) setRecommendationsRequested(false);
-  }, [allReady]);
+    if (group && !allReady) {
+      try {
+        localStorage.removeItem(getRecStorageKey(groupId));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [group, groupId, allReady]);
+
+  const markRecommendationsRequested = () => {
+    try {
+      localStorage.setItem(getRecStorageKey(groupId), "1");
+    } catch {
+      // Ignore storage errors
+    }
+    setRequestedMap((prev) => ({ ...prev, [groupId]: true }));
+  };
 
   const { mutate: deleteGroup, isPending: isDeleting } = useDeleteGroup({
     onSuccess: () => {
@@ -175,7 +207,7 @@ export const TripDetails = () => {
   const myPreference = myMembership?.preference;
 
   const handleGetRecommendations = () => {
-    setRecommendationsRequested(true);
+    markRecommendationsRequested();
     setTab("recommendations");
   };
 
@@ -453,21 +485,35 @@ export const TripDetails = () => {
           </button>
         </div>
 
-        {/* Quick Help Status */}
-        <div
-          className="text-xs font-semibold"
-          style={{ color: "var(--theme-text-muted)" }}
-        >
-          {myPreference ? (
-            <span className="inline-flex items-center gap-1.5 text-emerald-500">
-              <Check className="h-3.5 w-3.5" /> Your preferences are recorded
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-amber-500 font-bold">
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Action needed: Set your
-              travel preferences
-            </span>
-          )}
+        {/* Quick Help Status + Voting Link */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            className="text-xs font-semibold"
+            style={{ color: "var(--theme-text-muted)" }}
+          >
+            {myPreference ? (
+              <span className="inline-flex items-center gap-1.5 text-emerald-500">
+                <Check className="h-3.5 w-3.5" /> Your preferences are recorded
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-amber-500 font-bold">
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Action needed: Set your
+                travel preferences
+              </span>
+            )}
+          </div>
+
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="rounded-xl font-bold text-xs cursor-pointer"
+          >
+            <Link to={`/dashboard/planner/${groupId}/vote`}>
+              <Vote className="h-3.5 w-3.5 mr-1.5" />
+              Vote
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -771,7 +817,9 @@ export const TripDetails = () => {
                           }}
                         >
                           <Compass className="h-3.5 w-3.5 mr-1.5" />
-                          Get Recommendation
+                          {recommendationsRequested
+                            ? "View Recommendations"
+                            : "Get Recommendation"}
                         </Button>
                       ) : (
                         <Button
@@ -801,10 +849,10 @@ export const TripDetails = () => {
               />
             </div>
 
-            {/* Right: Group Consensus & Traveler Submissions (5 cols) */}
             <div className="lg:col-span-5">
               <GroupConsensusPanel
                 group={group}
+                recommendationsRequested={recommendationsRequested}
                 onGetRecommendations={handleGetRecommendations}
               />
             </div>
@@ -815,7 +863,7 @@ export const TripDetails = () => {
             group={group}
             isOwner={isOwner}
             hasRequested={recommendationsRequested}
-            onRequest={() => setRecommendationsRequested(true)}
+            onRequest={markRecommendationsRequested}
           />
         )}
       </div>

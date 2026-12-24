@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Compass,
@@ -12,6 +13,7 @@ import {
   Users,
   Loader2,
   Mountain,
+  Vote,
 } from "lucide-react";
 import { useGroupRecommendations } from "@/hooks/useRecommendations";
 import { useSelectDestination } from "@/hooks/useGroup";
@@ -62,7 +64,7 @@ export const RecommendationsPanel = ({
 
   const { data, refetch, isLoading, isError, error } = useGroupRecommendations(
     group?.id,
-    { limit: 10, lambda },
+    { limit: 3, lambda },
     { enabled: Boolean(allReady && hasRequested) },
   );
 
@@ -272,8 +274,23 @@ export const RecommendationsPanel = ({
           </p>
         </div>
 
-        <div
-          className="w-full md:w-72 p-3.5 rounded-2xl border space-y-2"
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto">
+          <Button
+            asChild
+            className="rounded-xl font-bold text-xs cursor-pointer shrink-0"
+            style={{
+              backgroundColor: "var(--theme-btn-bg, #c8ff00)",
+              color: "var(--theme-btn-text, #06110d)",
+            }}
+          >
+            <Link to={`/dashboard/planner/${group?.id}/vote`}>
+              <Vote className="h-3.5 w-3.5 mr-1.5" />
+              Vote on Matches
+            </Link>
+          </Button>
+
+          <div
+            className="w-full md:w-72 p-3.5 rounded-2xl border space-y-2"
           style={{
             backgroundColor: "var(--theme-elevated)",
             borderColor: "var(--theme-border-subtle)",
@@ -302,6 +319,7 @@ export const RecommendationsPanel = ({
           >
             <span>0 = Pure Average</span>
             <span>1 = Least Misery</span>
+          </div>
           </div>
         </div>
       </div>

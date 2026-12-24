@@ -2,7 +2,11 @@ import { useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export const GroupConsensusPanel = ({ group, onGetRecommendations }) => {
+export const GroupConsensusPanel = ({
+  group,
+  recommendationsRequested = false,
+  onGetRecommendations,
+}) => {
   const [expandedMemberId, setExpandedMemberId] = useState(null);
 
   const members = group?.members || [];
@@ -169,7 +173,9 @@ export const GroupConsensusPanel = ({ group, onGetRecommendations }) => {
           }}
         >
           <p className="text-xs font-semibold" style={{ color: "var(--theme-text-muted)" }}>
-            Everyone&apos;s preferences are in. Ready to find your best group match!
+            {recommendationsRequested
+              ? "Recommendations are ready to view anytime."
+              : "Everyone's preferences are in. Ready to find your best group match!"}
           </p>
           <Button
             type="button"
@@ -181,7 +187,9 @@ export const GroupConsensusPanel = ({ group, onGetRecommendations }) => {
             }}
           >
             <Compass className="h-3.5 w-3.5 mr-1.5" />
-            Get Recommendation
+            {recommendationsRequested
+              ? "View Recommendations"
+              : "Get Recommendation"}
             <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
           </Button>
         </div>
