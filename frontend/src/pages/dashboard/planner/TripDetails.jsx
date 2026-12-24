@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   useParams,
   useNavigate,
@@ -19,7 +19,6 @@ import {
   UserX,
   Shield,
   Loader2,
-  Sparkles,
   SlidersHorizontal,
   ChevronRight,
 } from "lucide-react";
@@ -35,6 +34,7 @@ import DeleteConfirmationModal from "@/components/common/DeleteConfirmationModal
 import {
   InlinePreferenceForm,
   GroupConsensusPanel,
+  RecommendationsPanel,
 } from "./components";
 
 export const TripDetails = () => {
@@ -43,7 +43,11 @@ export const TripDetails = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentUser = useAppSelector((state) => state.auth.user);
 
-  const activeTab = searchParams.get("tab") || "overview";
+  const rawTab = searchParams.get("tab");
+  const activeTab =
+    rawTab === "preferences" || rawTab === "recommendations"
+      ? rawTab
+      : "overview";
 
   const setTab = (tabName) => {
     setSearchParams((prev) => {
@@ -57,8 +61,17 @@ export const TripDetails = () => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [recommendationsRequested, setRecommendationsRequested] = useState(false);
 
   const { data: group, isLoading, isError, error } = useGroupDetails(groupId);
+
+  const members = group?.members || [];
+  const submittedCount = members.filter((m) => Boolean(m.preference)).length;
+  const allReady = members.length > 0 && submittedCount === members.length;
+
+  useEffect(() => {
+    if (!allReady) setRecommendationsRequested(false);
+  }, [allReady]);
 
   const { mutate: deleteGroup, isPending: isDeleting } = useDeleteGroup({
     onSuccess: () => {
@@ -157,11 +170,14 @@ export const TripDetails = () => {
     );
   }
 
-  const isOwner = currentUser?.id && group.ownerId === currentUser.id;
-  const members = group.members || [];
+  const isOwner = Boolean(currentUser?.id && group.ownerId === currentUser.id);
   const myMembership = members.find((m) => m.userId === currentUser?.id);
   const myPreference = myMembership?.preference;
-  const submittedCount = members.filter((m) => Boolean(m.preference)).length;
+
+  const handleGetRecommendations = () => {
+    setRecommendationsRequested(true);
+    setTab("recommendations");
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
@@ -333,7 +349,7 @@ export const TripDetails = () => {
         style={{ borderColor: "var(--theme-border)" }}
       >
         <div
-          className="inline-flex p-1 rounded-2xl border"
+          className="inline-flex flex-wrap sm:flex-nowrap p-1 rounded-2xl border"
           style={{
             backgroundColor: "var(--theme-surface-solid)",
             borderColor: "var(--theme-border)",
@@ -402,6 +418,39 @@ export const TripDetails = () => {
               />
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("recommendations")}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer relative"
+            style={{
+              backgroundColor:
+                activeTab === "recommendations"
+                  ? "var(--theme-elevated)"
+                  : "transparent",
+              color:
+                activeTab === "recommendations"
+                  ? "var(--theme-text-main)"
+                  : "var(--theme-text-muted)",
+              boxShadow:
+                activeTab === "recommendations"
+                  ? "0 1px 3px rgba(0,0,0,0.1)"
+                  : "none",
+            }}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span>Recommendations</span>
+            {allReady && (
+              <span
+                className="h-2 w-2 rounded-full bg-emerald-500"
+                title={
+                  group.destination
+                    ? "Destination selected"
+                    : "Recommendations ready"
+                }
+              />
+            )}
+          </button>
         </div>
 
         {/* Quick Help Status */}
@@ -415,7 +464,7 @@ export const TripDetails = () => {
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-amber-500 font-bold">
-              <Sparkles className="h-3.5 w-3.5" /> Action needed: Set your
+              <SlidersHorizontal className="h-3.5 w-3.5" /> Action needed: Set your
               travel preferences
             </span>
           )}
@@ -437,7 +486,7 @@ export const TripDetails = () => {
               >
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-2xl bg-amber-500/10 flex items-center justify-center shrink-0">
-                    <Sparkles className="h-5 w-5 text-amber-500" />
+                    <SlidersHorizontal className="h-5 w-5 text-amber-500" />
                   </div>
                   <div>
                     <h4
@@ -603,7 +652,7 @@ export const TripDetails = () => {
                                   color: "var(--theme-border-highlight)",
                                 }}
                               >
-                                <Sparkles className="h-3 w-3" />
+                                <SlidersHorizontal className="h-3 w-3" />
                                 <span>+ Set Preferences</span>
                               </button>
                             ) : (
@@ -646,7 +695,7 @@ export const TripDetails = () => {
                   }}
                 >
                   <div className="flex items-center gap-2">
-                    <Sparkles
+                    <MapPin
                       className="h-5 w-5"
                       style={{ color: "var(--theme-border-highlight)" }}
                     />
@@ -659,32 +708,44 @@ export const TripDetails = () => {
                   </div>
 
                   {group.destination ? (
-                    <div
-                      className="p-4 rounded-2xl border"
-                      style={{
-                        backgroundColor: "var(--theme-elevated)",
-                        borderColor: "var(--theme-border-subtle)",
-                      }}
-                    >
-                      <span
-                        className="text-[10px] font-bold uppercase tracking-wider block"
-                        style={{ color: "var(--theme-text-muted)" }}
+                    <div className="space-y-3">
+                      <div
+                        className="p-4 rounded-2xl border"
+                        style={{
+                          backgroundColor: "var(--theme-elevated)",
+                          borderColor: "var(--theme-border-subtle)",
+                        }}
                       >
-                        Assigned Destination
-                      </span>
-                      <h4
-                        className="text-lg font-black mt-1"
-                        style={{ color: "var(--theme-text-main)" }}
+                        <span
+                          className="text-[10px] font-bold uppercase tracking-wider block"
+                          style={{ color: "var(--theme-text-muted)" }}
+                        >
+                          Assigned Destination
+                        </span>
+                        <h4
+                          className="text-lg font-black mt-1"
+                          style={{ color: "var(--theme-text-main)" }}
+                        >
+                          {group.destination.name}
+                        </h4>
+                        <p
+                          className="text-xs mt-1"
+                          style={{ color: "var(--theme-text-muted)" }}
+                        >
+                          {group.destination.region} •{" "}
+                          {group.destination.durationDays} days
+                        </p>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleGetRecommendations}
+                        className="w-full rounded-xl font-bold text-xs cursor-pointer"
                       >
-                        {group.destination.name}
-                      </h4>
-                      <p
-                        className="text-xs mt-1"
-                        style={{ color: "var(--theme-text-muted)" }}
-                      >
-                        {group.destination.region} •{" "}
-                        {group.destination.durationDays} days
-                      </p>
+                        <Compass className="h-3.5 w-3.5 mr-1.5" />
+                        {isOwner ? "View / Change Matches" : "View Group Matches"}
+                      </Button>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -692,27 +753,44 @@ export const TripDetails = () => {
                         className="text-xs"
                         style={{ color: "var(--theme-text-muted)" }}
                       >
-                        {submittedCount > 0
-                          ? `${submittedCount} of ${members.length} travelers have provided input. As soon as preferences are set, AI matches top routes.`
-                          : "No destination selected yet. Group members will collaborate via preferences to select the ideal trek."}
+                        {allReady
+                          ? `All ${members.length} travelers have submitted preferences. Top destination matches are ready!`
+                          : submittedCount > 0
+                            ? `${submittedCount} of ${members.length} travelers have provided input. As soon as all preferences are set, AI matches top routes.`
+                            : "No destination selected yet. Group members will collaborate via preferences to select the ideal trek."}
                       </p>
 
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setTab("preferences")}
-                        className="w-full rounded-xl font-bold text-xs cursor-pointer"
-                      >
-                        <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
-                        Go to Preferences & Planning
-                      </Button>
+                      {allReady ? (
+                        <Button
+                          type="button"
+                          onClick={handleGetRecommendations}
+                          className="w-full rounded-xl font-bold text-xs cursor-pointer transition-all hover:brightness-95 active:scale-95"
+                          style={{
+                            backgroundColor: "var(--theme-btn-bg, #c8ff00)",
+                            color: "var(--theme-btn-text, #06110d)",
+                          }}
+                        >
+                          <Compass className="h-3.5 w-3.5 mr-1.5" />
+                          Get Recommendation
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setTab("preferences")}
+                          className="w-full rounded-xl font-bold text-xs cursor-pointer"
+                        >
+                          <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
+                          Go to Preferences & Planning
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
               </div>
             </div>
           </div>
-        ) : (
+        ) : activeTab === "preferences" ? (
           /* ── PREFERENCES TAB: 100% Inline Form + Group Consensus Side-by-Side (NO MODAL) ── */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Interactive Inline Preferences Form (7 cols) */}
@@ -725,9 +803,20 @@ export const TripDetails = () => {
 
             {/* Right: Group Consensus & Traveler Submissions (5 cols) */}
             <div className="lg:col-span-5">
-              <GroupConsensusPanel group={group} />
+              <GroupConsensusPanel
+                group={group}
+                onGetRecommendations={handleGetRecommendations}
+              />
             </div>
           </div>
+        ) : (
+          /* ── RECOMMENDATIONS TAB ── */
+          <RecommendationsPanel
+            group={group}
+            isOwner={isOwner}
+            hasRequested={recommendationsRequested}
+            onRequest={() => setRecommendationsRequested(true)}
+          />
         )}
       </div>
 

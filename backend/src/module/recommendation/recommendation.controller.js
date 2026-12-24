@@ -5,7 +5,7 @@ export const getRecommendations = asyncHandler(async (req, res) => {
     const data = await getRecommendationsService(
         req.user.id,
         req.params.id,
-        req.validated.query
+        req.query
     );
     res.json({ success: true, data });
 });
