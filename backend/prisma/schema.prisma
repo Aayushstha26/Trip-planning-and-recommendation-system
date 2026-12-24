@@ -23,6 +23,41 @@ enum MemberRole {
   MEMBER
 }
 
+enum PlaceType {
+  CITY
+  TOWN
+  VILLAGE
+  TRAILHEAD
+  TREK_STOP
+  ATTRACTION
+}
+
+enum TravelMode {
+  DRIVING
+  WALKING
+  TRANSIT
+}
+
+enum RouteSource {
+  GOOGLE
+  MANUAL
+}
+
+enum RouteMetric {
+  DISTANCE
+  DURATION
+}
+
+enum ItemCategory {
+  TRAVEL
+  TREK
+  SIGHTSEEING
+  FOOD
+  REST
+  STAY
+  OTHER
+}
+
 model User {
   id           Int       @id @default(autoincrement())
   email        String    @unique
@@ -54,11 +89,14 @@ model Destination {
   bestSeasons     String[]
   tags            String[]
   imageUrl        String?
+  entryPlaceId    String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
-  groups Group[]
-   votes Vote[]
+  entryPlace  Place?      @relation("DestinationEntryPlace", fields: [entryPlaceId], references: [id], onDelete: SetNull)
+  groups      Group[]
+  votes       Vote[]
+  itineraries Itinerary[]
   @@index([difficulty, estimatedBudget])
   @@map("destinations")
 }
@@ -68,6 +106,7 @@ model Group {
   name          String
   ownerId       Int
   destinationId String?
+  startPlaceId  String?
   startDate     DateTime?
   endDate       DateTime?
   inviteCode    String    @unique
@@ -76,7 +115,10 @@ model Group {
 
   owner       User          @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   destination Destination?  @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  startPlace  Place?        @relation("GroupStartPlace", fields: [startPlaceId], references: [id], onDelete: SetNull)
   members     GroupMember[]
+  routePlan   RoutePlan?
+  itinerary   Itinerary?
 
   @@index([ownerId])
   @@map("groups")
@@ -125,4 +167,129 @@ model Vote {
 
   @@index([destinationId])
   @@map("votes")
+}
+
+model Place {
+  id            String    @id @default(uuid())
+  name          String    @unique
+  type          PlaceType
+  latitude      Float
+  longitude     Float
+  altitudeM     Int?
+  googlePlaceId String?   @unique
+  description   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  destinations      Destination[]   @relation("DestinationEntryPlace")
+  groups            Group[]         @relation("GroupStartPlace")
+  routesFrom        Route[]         @relation("RouteFrom")
+  routesTo          Route[]         @relation("RouteTo")
+  routePlansStarted RoutePlan[]     @relation("RoutePlanStart")
+  routePlansEnded   RoutePlan[]     @relation("RoutePlanEnd")
+  itineraryItems    ItineraryItem[]
+
+  @@map("places")
+}
+
+model Route {
+  id          String      @id @default(uuid())
+  fromPlaceId String
+  toPlaceId   String
+  mode        TravelMode  @default(DRIVING)
+  distanceKm  Float
+  durationMin Int
+  fareNpr     Int?
+  polyline    String?
+  source      RouteSource @default(GOOGLE)
+  fetchedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  fromPlace Place @relation("RouteFrom", fields: [fromPlaceId], references: [id], onDelete: Cascade)
+  toPlace   Place @relation("RouteTo", fields: [toPlaceId], references: [id], onDelete: Cascade)
+
+  @@unique([fromPlaceId, toPlaceId, mode])
+  @@index([fromPlaceId])
+  @@index([toPlaceId])
+  @@map("routes")
+}
+
+model RoutePlan {
+  id               String      @id @default(uuid())
+  groupId          String      @unique
+  startPlaceId     String
+  endPlaceId       String
+  metric           RouteMetric
+  mode             TravelMode  @default(DRIVING)
+  totalDistanceKm  Float
+  totalDurationMin Int
+  placeIds         String[]
+  legs             Json
+  alternatives     Json?
+  computedAt       DateTime    @default(now())
+
+  group      Group      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  startPlace Place      @relation("RoutePlanStart", fields: [startPlaceId], references: [id], onDelete: Restrict)
+  endPlace   Place      @relation("RoutePlanEnd", fields: [endPlaceId], references: [id], onDelete: Restrict)
+  itinerary  Itinerary?
+
+  @@map("route_plans")
+}
+
+model Itinerary {
+  id                     String   @id @default(uuid())
+  groupId                String   @unique
+  destinationId          String
+  routePlanId            String?  @unique
+  totalDays              Int
+  estimatedCostPerPerson Int?
+  tips                   String[]
+  aiModel                String
+  generatedAt            DateTime @default(now())
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  destination Destination    @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  routePlan   RoutePlan?     @relation(fields: [routePlanId], references: [id], onDelete: SetNull)
+  days        ItineraryDay[]
+
+  @@map("itineraries")
+}
+
+model ItineraryDay {
+  id          String    @id @default(uuid())
+  itineraryId String
+  dayNumber   Int
+  date        DateTime?
+  title       String
+  summary     String?
+
+  itinerary Itinerary       @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  items     ItineraryItem[]
+
+  @@unique([itineraryId, dayNumber])
+  @@map("itinerary_days")
+}
+
+model ItineraryItem {
+  id            String       @id @default(uuid())
+  dayId         String
+  order         Int
+  startTime     String?
+  title         String
+  description   String?
+  category      ItemCategory @default(OTHER)
+  durationMin   Int?
+  estimatedCost Int          @default(0)
+  placeId       String?
+  latitude      Float?
+  longitude     Float?
+
+  day   ItineraryDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  place Place?       @relation(fields: [placeId], references: [id], onDelete: SetNull)
+
+  @@unique([dayId, order])
+  @@map("itinerary_items")
 }
