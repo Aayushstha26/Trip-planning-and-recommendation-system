@@ -1,4 +1,4 @@
-import { Sparkles, KeyRound, Plus } from "lucide-react";
+import { Compass, KeyRound, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function PlannerHeader({ onJoin, onCreate }) {
@@ -15,7 +15,7 @@ export function PlannerHeader({ onJoin, onCreate }) {
             color: "var(--theme-text-main)",
           }}
         >
-          <Sparkles
+          <Compass
             className="h-3.5 w-3.5"
             style={{ color: "var(--theme-border-highlight)" }}
           />

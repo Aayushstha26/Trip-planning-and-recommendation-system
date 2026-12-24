@@ -29,6 +29,10 @@ const destinationRepository = {
     ]);
   },
 
+  findAll() {
+    return prisma.destination.findMany({ orderBy: { name: "asc" } });
+  },
+
   update(id, data) {
     return prisma.destination.update({ where: { id }, data });
   },

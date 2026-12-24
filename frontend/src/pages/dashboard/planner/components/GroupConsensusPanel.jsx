@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, Compass } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-export const GroupConsensusPanel = ({ group }) => {
+export const GroupConsensusPanel = ({ group, onGetRecommendations }) => {
   const [expandedMemberId, setExpandedMemberId] = useState(null);
 
   const members = group?.members || [];
+  const submittedCount = members.filter((m) => Boolean(m.preference)).length;
+  const allReady = members.length > 0 && submittedCount === members.length;
 
   const toggleExpand = (id) => {
     setExpandedMemberId((prev) => (prev === id ? null : id));
@@ -32,7 +35,7 @@ export const GroupConsensusPanel = ({ group }) => {
           className="text-xs font-bold px-2.5 py-1 rounded-xl"
           style={{ backgroundColor: "var(--theme-elevated)", color: "var(--theme-text-main)" }}
         >
-          {members.filter((m) => Boolean(m.preference)).length} / {members.length} ready
+          {submittedCount} / {members.length} ready
         </span>
       </div>
 
@@ -155,6 +158,34 @@ export const GroupConsensusPanel = ({ group }) => {
           );
         })}
       </div>
+
+      {/* Trigger Recommendations CTA once all members are ready */}
+      {allReady && onGetRecommendations && (
+        <div
+          className="px-6 py-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{
+            backgroundColor: "var(--theme-elevated)",
+            borderColor: "var(--theme-border-subtle)",
+          }}
+        >
+          <p className="text-xs font-semibold" style={{ color: "var(--theme-text-muted)" }}>
+            Everyone&apos;s preferences are in. Ready to find your best group match!
+          </p>
+          <Button
+            type="button"
+            onClick={onGetRecommendations}
+            className="rounded-xl font-bold text-xs cursor-pointer shrink-0 transition-all hover:brightness-95 active:scale-95"
+            style={{
+              backgroundColor: "var(--theme-btn-bg, #c8ff00)",
+              color: "var(--theme-btn-text, #06110d)",
+            }}
+          >
+            <Compass className="h-3.5 w-3.5 mr-1.5" />
+            Get Recommendation
+            <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

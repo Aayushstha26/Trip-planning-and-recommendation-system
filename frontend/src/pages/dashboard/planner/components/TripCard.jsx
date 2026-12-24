@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import {
   Compass,
-  Sparkles,
   MapPin,
   Calendar,
   Clock,
@@ -132,7 +131,7 @@ export function TripCard({ group, currentUser, copiedId, onCopy, onDelete, onLea
               </div>
             ) : (
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10">
-                <Sparkles className="h-3 w-3 text-amber-300" />
+                <Clock className="h-3 w-3 text-amber-300" />
                 <span>Preferences Gathering</span>
               </div>
             )}
