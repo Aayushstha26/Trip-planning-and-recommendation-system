@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   useParams,
   useNavigate,
@@ -61,8 +61,17 @@ export const TripDetails = () => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [recommendationsRequested, setRecommendationsRequested] = useState(false);
 
   const { data: group, isLoading, isError, error } = useGroupDetails(groupId);
+
+  const members = group?.members || [];
+  const submittedCount = members.filter((m) => Boolean(m.preference)).length;
+  const allReady = members.length > 0 && submittedCount === members.length;
+
+  useEffect(() => {
+    if (!allReady) setRecommendationsRequested(false);
+  }, [allReady]);
 
   const { mutate: deleteGroup, isPending: isDeleting } = useDeleteGroup({
     onSuccess: () => {
@@ -162,11 +171,13 @@ export const TripDetails = () => {
   }
 
   const isOwner = Boolean(currentUser?.id && group.ownerId === currentUser.id);
-  const members = group.members || [];
   const myMembership = members.find((m) => m.userId === currentUser?.id);
   const myPreference = myMembership?.preference;
-  const submittedCount = members.filter((m) => Boolean(m.preference)).length;
-  const allReady = members.length > 0 && submittedCount === members.length;
+
+  const handleGetRecommendations = () => {
+    setRecommendationsRequested(true);
+    setTab("recommendations");
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
@@ -729,7 +740,7 @@ export const TripDetails = () => {
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() => setTab("recommendations")}
+                        onClick={handleGetRecommendations}
                         className="w-full rounded-xl font-bold text-xs cursor-pointer"
                       >
                         <Compass className="h-3.5 w-3.5 mr-1.5" />
@@ -752,7 +763,7 @@ export const TripDetails = () => {
                       {allReady ? (
                         <Button
                           type="button"
-                          onClick={() => setTab("recommendations")}
+                          onClick={handleGetRecommendations}
                           className="w-full rounded-xl font-bold text-xs cursor-pointer transition-all hover:brightness-95 active:scale-95"
                           style={{
                             backgroundColor: "var(--theme-btn-bg, #c8ff00)",
@@ -760,7 +771,7 @@ export const TripDetails = () => {
                           }}
                         >
                           <Compass className="h-3.5 w-3.5 mr-1.5" />
-                          View Recommendations
+                          Get Recommendation
                         </Button>
                       ) : (
                         <Button
@@ -792,12 +803,20 @@ export const TripDetails = () => {
 
             {/* Right: Group Consensus & Traveler Submissions (5 cols) */}
             <div className="lg:col-span-5">
-              <GroupConsensusPanel group={group} />
+              <GroupConsensusPanel
+                group={group}
+                onGetRecommendations={handleGetRecommendations}
+              />
             </div>
           </div>
         ) : (
           /* ── RECOMMENDATIONS TAB ── */
-          <RecommendationsPanel group={group} isOwner={isOwner} />
+          <RecommendationsPanel
+            group={group}
+            isOwner={isOwner}
+            hasRequested={recommendationsRequested}
+            onRequest={() => setRecommendationsRequested(true)}
+          />
         )}
       </div>
 

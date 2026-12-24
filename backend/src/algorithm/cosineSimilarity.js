@@ -29,8 +29,10 @@ export function cosineSimilarity(a, b) {
 }
 
 
+const normalizeTerm = (term) => String(term).trim().toLowerCase();
+
 const multiHot = (items, vocabulary) => {
-  const set = new Set(items);
+  const set = new Set(items.map(normalizeTerm));
   return vocabulary.map((term) => (set.has(term) ? 1 : 0));
 };
 
@@ -38,8 +40,8 @@ const thermometer = (level) => [1, 2, 3].map((l) => (l <= level ? 1 : 0));
 
 export function buildVocabulary(preferences, destinations) {
   const terms = new Set();
-  preferences.forEach((p) => p.interests.forEach((i) => terms.add(i)));
-  destinations.forEach((d) => d.tags.forEach((t) => terms.add(t)));
+  preferences.forEach((p) => p.interests.forEach((i) => terms.add(normalizeTerm(i))));
+  destinations.forEach((d) => d.tags.forEach((t) => terms.add(normalizeTerm(t))));
   return [...terms].sort();
 }
 
@@ -48,7 +50,7 @@ export function buildMemberVectors(preference, vocabulary) {
     interests: multiHot(preference.interests, vocabulary),
     difficulty: thermometer(DIFFICULTY_LEVEL[preference.difficulty]),
     season: preference.preferredSeason
-      ? multiHot([preference.preferredSeason], MONTHS)
+      ? multiHot([preference.preferredSeason], MONTHS.map(normalizeTerm))
       : null,
   };
 }
@@ -59,8 +61,8 @@ export function buildDestinationVectors(destination, vocabulary) {
     difficulty: thermometer(DIFFICULTY_LEVEL[destination.difficulty]),
     season:
       destination.bestSeasons.length > 0
-        ? multiHot(destination.bestSeasons, MONTHS)
-        : null, 
+        ? multiHot(destination.bestSeasons, MONTHS.map(normalizeTerm))
+        : null,
   };
 }
 export function weightedCosineSimilarity(

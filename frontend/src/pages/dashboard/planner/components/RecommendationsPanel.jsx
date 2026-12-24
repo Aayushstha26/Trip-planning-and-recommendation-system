@@ -47,7 +47,12 @@ const formatBreach = (breach) => {
   return `${breach.name}: max difficulty ${breach.limit} (trip is ${breach.value})`;
 };
 
-export const RecommendationsPanel = ({ group, isOwner }) => {
+export const RecommendationsPanel = ({
+  group,
+  isOwner,
+  hasRequested = false,
+  onRequest,
+}) => {
   const members = group?.members || [];
   const pendingMembers = members.filter((m) => !m.preference);
   const allReady = members.length > 0 && pendingMembers.length === 0;
@@ -58,7 +63,7 @@ export const RecommendationsPanel = ({ group, isOwner }) => {
   const { data, refetch, isLoading, isError, error } = useGroupRecommendations(
     group?.id,
     { limit: 10, lambda },
-    { enabled: allReady },
+    { enabled: Boolean(allReady && hasRequested) },
   );
 
   const {
@@ -128,14 +133,67 @@ export const RecommendationsPanel = ({ group, isOwner }) => {
     );
   }
 
-  // 2. Loading skeleton state
+  // 2. Ready to generate — waiting for explicit "Get Recommendation" click
+  if (!hasRequested) {
+    return (
+      <div
+        className="rounded-3xl border p-8 sm:p-10 text-center space-y-5"
+        style={{
+          backgroundColor: "var(--theme-surface-solid)",
+          borderColor: "var(--theme-border)",
+        }}
+      >
+        <div
+          className="h-14 w-14 mx-auto rounded-2xl flex items-center justify-center"
+          style={{
+            backgroundColor: "var(--theme-elevated)",
+            color: "var(--theme-border-highlight)",
+          }}
+        >
+          <Compass className="h-7 w-7" />
+        </div>
+        <div className="space-y-1.5 max-w-md mx-auto">
+          <h2
+            className="text-lg font-black"
+            style={{ color: "var(--theme-text-main)" }}
+          >
+            All {members.length} travelers are ready!
+          </h2>
+          <p
+            className="text-xs leading-relaxed"
+            style={{ color: "var(--theme-text-muted)" }}
+          >
+            Every member&apos;s budget, duration, difficulty, and interests are
+            saved. Click below to run the group recommendation engine and view
+            your top destination matches.
+          </p>
+        </div>
+        <Button
+          type="button"
+          onClick={onRequest}
+          className="rounded-xl font-bold text-xs px-6 h-10 cursor-pointer transition-all hover:brightness-95 active:scale-95"
+          style={{
+            backgroundColor: "var(--theme-btn-bg, #c8ff00)",
+            color: "var(--theme-btn-text, #06110d)",
+          }}
+        >
+          <Compass className="h-4 w-4 mr-1.5" />
+          Get Recommendation
+        </Button>
+      </div>
+    );
+  }
+
+  // 3. Loading skeleton state
   if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <Skeleton className="h-24 w-full rounded-3xl" />
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-36 w-full rounded-3xl" />
-        ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-[420px] w-full rounded-3xl" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -276,64 +334,63 @@ export const RecommendationsPanel = ({ group, isOwner }) => {
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {recommendations.map((item, idx) => {
             const dest = item.destination;
             const diff = DIFFICULTY_STYLES[dest.difficulty] || DIFFICULTY_STYLES.EASY;
             const isSelected = group?.destinationId === dest.id;
             const isThisSelecting = isSelecting && selectingVars?.destinationId === dest.id;
+
             return (
-              <div
+              <article
                 key={dest.id}
-                className="rounded-3xl border p-5 transition-all flex flex-col md:flex-row gap-5"
+                className="group rounded-3xl border overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-xl"
                 style={{
                   backgroundColor: "var(--theme-surface-solid)",
                   borderColor: isSelected
                     ? "var(--theme-border-highlight)"
                     : "var(--theme-border)",
+                  boxShadow: "var(--theme-card-shadow)",
                 }}
               >
-                {/* Thumbnail */}
-                <div
-                  className="w-full md:w-44 h-36 rounded-2xl overflow-hidden shrink-0 flex items-center justify-center relative"
-                  style={{ backgroundColor: "var(--theme-elevated)" }}
-                >
-                  {dest.imageUrl ? (
-                    <img
-                      src={dest.imageUrl}
-                      alt={dest.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <MapPin
-                      className="h-8 w-8 opacity-40"
-                      style={{ color: "var(--theme-text-muted)" }}
-                    />
-                  )}
-                  <span
-                    className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-black shadow"
-                    style={{
-                      backgroundColor: "var(--theme-btn-bg, #c8ff00)",
-                      color: "var(--theme-btn-text, #06110d)",
-                    }}
+                <div>
+                  {/* Cover Image */}
+                  <div
+                    className="relative h-48 w-full overflow-hidden"
+                    style={{ backgroundColor: "var(--theme-elevated)" }}
                   >
-                    #{idx + 1}
-                  </span>
-                </div>
+                    {dest.imageUrl ? (
+                      <img
+                        src={dest.imageUrl}
+                        alt={dest.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Mountain
+                          className="h-9 w-9 opacity-30"
+                          style={{ color: "var(--theme-text-muted)" }}
+                        />
+                      </div>
+                    )}
 
-                {/* Details */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between gap-4">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center flex-wrap gap-2">
-                        <h3
-                          className="text-base font-extrabold truncate"
-                          style={{ color: "var(--theme-text-main)" }}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none" />
+
+                    {/* Rank, Difficulty & Match Score */}
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="px-2.5 py-0.5 rounded-full text-xs font-black shadow"
+                          style={{
+                            backgroundColor: "var(--theme-btn-bg, #c8ff00)",
+                            color: "var(--theme-btn-text, #06110d)",
+                          }}
                         >
-                          {dest.name}
-                        </h3>
+                          #{idx + 1}
+                        </span>
                         <Badge
-                          className="text-[10px] font-bold uppercase px-2 py-0.5"
+                          className="text-[10px] font-extrabold uppercase px-2 py-0.5 backdrop-blur-md"
                           style={{
                             backgroundColor: diff.bg,
                             color: diff.color,
@@ -343,57 +400,46 @@ export const RecommendationsPanel = ({ group, isOwner }) => {
                           {dest.difficulty}
                         </Badge>
                       </div>
-                      <p
-                        className="text-xs mt-0.5 flex items-center gap-1"
-                        style={{ color: "var(--theme-text-muted)" }}
-                      >
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        {dest.region}
-                      </p>
+
+                      <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-black/60 text-white backdrop-blur-md border border-white/15">
+                        {Math.round(item.groupScore * 100)}% match
+                      </span>
                     </div>
 
-                    {/* Score Summary */}
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div
-                        className="px-3 py-1.5 rounded-2xl border text-right"
-                        style={{
-                          backgroundColor: "var(--theme-elevated)",
-                          borderColor: "var(--theme-border-subtle)",
-                        }}
-                      >
-                        <div
-                          className="text-sm font-black"
-                          style={{ color: "var(--theme-primary)" }}
-                        >
-                          {Math.round(item.groupScore * 100)}% match
-                        </div>
-                        <div
-                          className="text-[10px]"
-                          style={{ color: "var(--theme-text-muted)" }}
-                        >
-                          Avg {Math.round(item.average * 100)}% · Min{" "}
-                          {Math.round(item.leastMisery * 100)}%
-                        </div>
-                      </div>
+                    {/* Region pill */}
+                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10 truncate">
+                        <MapPin className="h-3 w-3 shrink-0 text-emerald-400" />
+                        <span className="truncate">{dest.region}</span>
+                      </span>
                     </div>
                   </div>
 
-                  {dest.description && (
-                    <p
-                      className="text-xs line-clamp-2"
-                      style={{ color: "var(--theme-text-muted)" }}
-                    >
-                      {dest.description}
-                    </p>
-                  )}
-
-                  {/* Specs + Member Breakdown + Owner Action */}
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
-                    <div className="space-y-2">
-                      <div
-                        className="flex flex-wrap items-center gap-4 text-xs font-semibold"
+                  {/* Card Body */}
+                  <div className="p-5 space-y-3">
+                    <div>
+                      <h3
+                        className="text-base font-extrabold tracking-tight line-clamp-1"
                         style={{ color: "var(--theme-text-main)" }}
                       >
+                        {dest.name}
+                      </h3>
+                      {dest.description && (
+                        <p
+                          className="text-xs leading-relaxed line-clamp-2 mt-1.5"
+                          style={{ color: "var(--theme-text-muted)" }}
+                        >
+                          {dest.description}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Budget, Duration & Group Fairness Breakdown */}
+                    <div
+                      className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold pt-1"
+                      style={{ color: "var(--theme-text-main)" }}
+                    >
+                      <div className="flex items-center gap-3">
                         <span className="inline-flex items-center gap-1">
                           <Wallet
                             className="h-3.5 w-3.5"
@@ -406,87 +452,100 @@ export const RecommendationsPanel = ({ group, isOwner }) => {
                             className="h-3.5 w-3.5"
                             style={{ color: "var(--theme-text-muted)" }}
                           />
-                          {dest.durationDays} days
+                          {dest.durationDays}d
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5">
-                        {(item.memberScores || []).map((m) => {
-                          const isUnhappiest =
-                            item.unhappiestMember?.memberId === m.memberId;
-                          return (
-                            <span
-                              key={m.memberId}
-                              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
-                              style={{
-                                backgroundColor: "var(--theme-elevated)",
-                                borderColor: isUnhappiest
-                                  ? "rgba(245,158,11,0.4)"
-                                  : "var(--theme-border-subtle)",
-                                color: "var(--theme-text-muted)",
-                              }}
-                              title={
-                                isUnhappiest
-                                  ? "Lowest member match (least misery)"
-                                  : undefined
-                              }
-                            >
-                              {m.name || "Member"}:{" "}
-                              <strong
-                                style={{ color: "var(--theme-text-main)" }}
-                              >
-                                {Math.round(m.similarity * 100)}%
-                              </strong>
-                            </span>
-                          );
-                        })}
-                      </div>
+                      <span
+                        className="text-[10px] font-semibold"
+                        style={{ color: "var(--theme-text-muted)" }}
+                      >
+                        Avg {Math.round(item.average * 100)}% · Min{" "}
+                        {Math.round(item.leastMisery * 100)}%
+                      </span>
                     </div>
 
-                    {isOwner && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={isSelected || isSelecting}
-                        onClick={() =>
-                          selectDestination({
-                            groupId: group.id,
-                            destinationId: dest.id,
-                          })
-                        }
-                        className="rounded-xl font-bold text-xs cursor-pointer shrink-0"
-                        style={
-                          isSelected
-                            ? {
-                                backgroundColor: "var(--theme-elevated)",
-                                color: "var(--theme-primary)",
-                                border:
-                                  "1px solid var(--theme-border-highlight)",
-                              }
-                            : {
-                                backgroundColor: "var(--theme-btn-bg, #c8ff00)",
-                                color: "var(--theme-btn-text, #06110d)",
-                              }
-                        }
-                      >
-                        {isThisSelecting ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                            Selecting...
-                          </>
-                        ) : isSelected ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 mr-1.5" />
-                            Selected Trip
-                          </>
-                        ) : (
-                          "Choose This Trip"
-                        )}
-                      </Button>
-                    )}
+                    {/* Member Similarity Breakdown */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {(item.memberScores || []).map((m) => {
+                        const isUnhappiest =
+                          item.unhappiestMember?.memberId === m.memberId;
+                        return (
+                          <span
+                            key={m.memberId}
+                            className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
+                            style={{
+                              backgroundColor: "var(--theme-elevated)",
+                              borderColor: isUnhappiest
+                                ? "rgba(245,158,11,0.4)"
+                                : "var(--theme-border-subtle)",
+                              color: "var(--theme-text-muted)",
+                            }}
+                            title={
+                              isUnhappiest
+                                ? "Lowest member match (least misery)"
+                                : undefined
+                            }
+                          >
+                            {m.name || "Member"}:{" "}
+                            <strong style={{ color: "var(--theme-text-main)" }}>
+                              {Math.round(m.similarity * 100)}%
+                            </strong>
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-              </div>
+
+                {/* Footer Action */}
+                {isOwner && (
+                  <div
+                    className="px-5 pb-5 pt-3 border-t"
+                    style={{ borderColor: "var(--theme-border-subtle)" }}
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isSelected || isSelecting}
+                      onClick={() =>
+                        selectDestination({
+                          groupId: group.id,
+                          destinationId: dest.id,
+                        })
+                      }
+                      className="w-full h-9 rounded-xl font-bold text-xs cursor-pointer"
+                      style={
+                        isSelected
+                          ? {
+                              backgroundColor: "var(--theme-elevated)",
+                              color: "var(--theme-primary)",
+                              border:
+                                "1px solid var(--theme-border-highlight)",
+                            }
+                          : {
+                              backgroundColor: "var(--theme-btn-bg, #c8ff00)",
+                              color: "var(--theme-btn-text, #06110d)",
+                            }
+                      }
+                    >
+                      {isThisSelecting ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                          Selecting...
+                        </>
+                      ) : isSelected ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 mr-1.5" />
+                          Selected Trip
+                        </>
+                      ) : (
+                        "Choose This Trip"
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </article>
             );
           })}
         </div>
