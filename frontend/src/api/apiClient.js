@@ -30,7 +30,11 @@ apiClient.interceptors.response.use(
       error.response?.data?.message ||
       error.message ||
       'An unexpected error occurred. Please try again.'
-    return Promise.reject(new Error(message))
+    const err = new Error(message)
+    err.status = status
+    err.statusCode = status
+    err.data = error.response?.data
+    return Promise.reject(err)
   }
 )
 

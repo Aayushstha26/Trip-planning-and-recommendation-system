@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAppSelector } from "@/store/hooks";
 import { useCurrentUser } from "@/hooks/useAuth";
@@ -10,7 +10,10 @@ import Login from "../pages/auth/Login";
 import SignUp from "../pages/auth/SignUp";
 import Overview from "../pages/dashboard/overview/Overview";
 import Planner from "../pages/dashboard/planner/Planner";
-import TripDetails from "../pages/dashboard/planner/TripDetails";
+import TripLayout, { TripIndexRedirect } from "../pages/dashboard/planner/trip/TripLayout";
+import TripMembersPage from "../pages/dashboard/planner/trip/TripMembersPage";
+import TripPreferencesPage from "../pages/dashboard/planner/trip/TripPreferencesPage";
+import TripDestinationPage from "../pages/dashboard/planner/trip/TripDestinationPage";
 import Explore from "../pages/dashboard/explore/Explore";
 import DestinationDetails from "../pages/dashboard/explore/DestinationDetails";
 import Profile from "../pages/dashboard/profile/Profile";
@@ -81,6 +84,13 @@ const AdminRoute = () => {
   return <Outlet />;
 };
 
+const RedirectShortPlanner = () => {
+  const { id, "*": splat } = useParams();
+  const { search } = useLocation();
+  const suffix = splat ? `/${splat}` : "";
+  return <Navigate to={`/dashboard/planner/${id}${suffix}${search}`} replace />;
+};
+
 export const AppRoutes = () => {
   return (
     <Routes>
@@ -101,7 +111,13 @@ export const AppRoutes = () => {
           <Route index element={<Overview />} />
           <Route path="trips" element={<Navigate to="/dashboard/planner" replace />} />
           <Route path="planner" element={<Planner />} />
-          <Route path="planner/:id" element={<TripDetails />} />
+          <Route path="planner/:id" element={<TripLayout />}>
+            <Route index element={<TripIndexRedirect />} />
+            <Route path="members" element={<TripMembersPage />} />
+            <Route path="preferences" element={<TripPreferencesPage />} />
+            <Route path="destination" element={<TripDestinationPage />} />
+            <Route path="vote" element={<Navigate to="../destination" replace />} />
+          </Route>
           <Route path="explore" element={<Explore />} />
           <Route path="explore/:id" element={<DestinationDetails />} />
           <Route path="profile" element={<Profile />} />
@@ -116,6 +132,11 @@ export const AppRoutes = () => {
           <Route path="destinations" element={<AdminDestinations />} />
         </Route>
       </Route>
+
+      {/* ── Legacy / Short Planner Redirects ── */}
+      <Route path="/planner" element={<Navigate to="/dashboard/planner" replace />} />
+      <Route path="/planner/:id" element={<RedirectShortPlanner />} />
+      <Route path="/planner/:id/*" element={<RedirectShortPlanner />} />
 
       {/* ── 404 ── */}
       <Route path="*" element={<NotFound />} />
