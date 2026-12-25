@@ -11,6 +11,7 @@ import {
 } from "../../module/Group/group.validation.js";
 import * as groupController from "../../module/Group/group.controller.js";
 import voteRoutes from "./vote.routes.js";
+import itineraryRoutes from "./itinerary.routes.js";
 
 const router = Router();
 
@@ -43,5 +44,6 @@ router.delete(
 );
 
 router.use("/:id/votes", voteRoutes);
+router.use("/:id/itinerary", itineraryRoutes);
 
 export default router;
