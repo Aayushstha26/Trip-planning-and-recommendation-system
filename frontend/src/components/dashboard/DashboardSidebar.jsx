@@ -1,7 +1,9 @@
 import React from "react";
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { NavLink, useNavigate, useLocation, useMatch } from "react-router-dom";
 import { useAppSelector } from "@/store/hooks";
 import { useLogout } from "@/hooks/useAuth";
+import { useGroupDetails } from "@/hooks/useGroup";
+import { useGroupVotes } from "@/hooks/useVotes";
 import { toast } from "sonner";
 import {
   Sidebar,
@@ -13,6 +15,9 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -24,6 +29,8 @@ import {
   LogOut,
   ChevronLeft,
   Plus,
+  Check,
+  Lock,
 } from "lucide-react";
 
 const navItems = [
@@ -65,6 +72,26 @@ export default function DashboardSidebar() {
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
 
+  const tripMatch = useMatch("/dashboard/planner/:tripId/*");
+  const activeTripId = tripMatch?.params?.tripId || null;
+
+  const { data: activeTrip } = useGroupDetails(activeTripId, {
+    enabled: Boolean(activeTripId),
+  });
+  const { data: activeVotes } = useGroupVotes(activeTripId, {
+    enabled: Boolean(activeTripId),
+  });
+
+  const tripMembers = activeTrip?.members || [];
+  const submittedPrefsCount = tripMembers.filter((m) =>
+    Boolean(m.preference)
+  ).length;
+  const allPrefsReady =
+    tripMembers.length > 0 && submittedPrefsCount === tripMembers.length;
+  const isTripFinalized = Boolean(
+    activeTrip?.destination || activeVotes?.finalized
+  );
+
   const { mutate: logoutUser, isPending: isLoggingOut } = useLogout({
     onSuccess: () => {
       toast.success("Logged out");
@@ -92,7 +119,7 @@ export default function DashboardSidebar() {
               background: "var(--theme-btn-bg)",
               color: "var(--theme-btn-text)",
             }}
-            title={isCollapsed ? "Expand sidebar" : "TravelAI"}
+            title={isCollapsed ? "Expand sidebar" : "LostTrail"}
           >
             ✈
           </button>
@@ -101,7 +128,7 @@ export default function DashboardSidebar() {
               className="font-bold text-sm tracking-tight truncate flex-1"
               style={{ color: "var(--theme-text-main)" }}
             >
-              TravelAI
+              LostTrail
             </span>
           )}
           <button
@@ -138,6 +165,9 @@ export default function DashboardSidebar() {
             <SidebarMenu className="gap-1.5">
               {navItems.map(({ id, label, icon: Icon, path }) => {
                 const active = isItemActive(path);
+                const showTripSubNav =
+                  id === "planner" && Boolean(activeTripId) && !isCollapsed;
+
                 return (
                   <SidebarMenuItem key={id}>
                     <SidebarMenuButton
@@ -150,6 +180,108 @@ export default function DashboardSidebar() {
                         <span>{label}</span>
                       </NavLink>
                     </SidebarMenuButton>
+
+                    {showTripSubNav && (
+                      <SidebarMenuSub className="mt-1.5 space-y-1">
+                        <li
+                          className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider truncate"
+                          style={{ color: "var(--theme-text-muted)" }}
+                          title={activeTrip?.name}
+                        >
+                          {activeTrip?.name || "Loading trip..."}
+                        </li>
+
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={location.pathname.endsWith("/members")}
+                          >
+                            <NavLink
+                              to={`/dashboard/planner/${activeTripId}/members`}
+                              className="justify-between"
+                            >
+                              <span>Members</span>
+                              <span
+                                className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
+                                style={{
+                                  backgroundColor: "var(--theme-elevated)",
+                                  color: "var(--theme-text-main)",
+                                }}
+                              >
+                                {tripMembers.length}
+                              </span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={location.pathname.endsWith("/preferences")}
+                          >
+                            <NavLink
+                              to={`/dashboard/planner/${activeTripId}/preferences`}
+                              className="justify-between"
+                            >
+                              <span>Preferences</span>
+                              {allPrefsReady ? (
+                                <span className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-emerald-500/15 text-emerald-500">
+                                  <Check className="h-3 w-3" />
+                                </span>
+                              ) : (
+                                <span
+                                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
+                                  style={{
+                                    backgroundColor: "var(--theme-elevated)",
+                                    color: "var(--theme-text-muted)",
+                                  }}
+                                >
+                                  {submittedPrefsCount}/{tripMembers.length}
+                                </span>
+                              )}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={location.pathname.endsWith("/destination")}
+                          >
+                            <NavLink
+                              to={`/dashboard/planner/${activeTripId}/destination`}
+                              className="justify-between"
+                            >
+                              <span>Destination</span>
+                              {isTripFinalized ? (
+                                <span
+                                  className="inline-flex items-center justify-center h-4 w-4 rounded-full"
+                                  style={{
+                                    backgroundColor:
+                                      "var(--theme-btn-bg, #c8ff00)",
+                                    color: "var(--theme-btn-text, #06110d)",
+                                  }}
+                                  title="Finalized"
+                                >
+                                  <Lock className="h-2.5 w-2.5" />
+                                </span>
+                              ) : allPrefsReady ? (
+                                <span
+                                  className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md"
+                                  style={{
+                                    backgroundColor:
+                                      "var(--theme-btn-bg, #c8ff00)",
+                                    color: "var(--theme-btn-text, #06110d)",
+                                  }}
+                                >
+                                  Voting
+                                </span>
+                              ) : null}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+                    )}
                   </SidebarMenuItem>
                 );
               })}

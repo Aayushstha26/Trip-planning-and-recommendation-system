@@ -17,7 +17,11 @@ const DIFFICULTY_OPTIONS = [
   { value: "HARD", label: "Hard", color: "#ef4444" },
 ];
 
-export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
+export const InlinePreferenceForm = ({
+  groupId,
+  initialPreference = null,
+  onSaved,
+}) => {
   const isEditing = Boolean(initialPreference);
   const [selectedInterests, setSelectedInterests] = useState([
     "Trekking & Hiking",
@@ -83,8 +87,10 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
   };
 
   const { mutate: savePreference, isPending: isSaving } = useSavePreference({
-    onSuccess: () =>
-      toast.success(isEditing ? "Preferences updated!" : "Preferences saved!"),
+    onSuccess: () => {
+      toast.success(isEditing ? "Preferences updated!" : "Preferences saved!");
+      if (onSaved) onSaved();
+    },
     onError: (err) => toast.error(err?.message || "Failed to save preferences"),
   });
 
@@ -119,7 +125,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
 
   return (
     <div
-      className="rounded-3xl border shadow-sm overflow-hidden"
+      className="rounded-2xl border shadow-sm"
       style={{
         backgroundColor: "var(--theme-surface-solid)",
         borderColor: "var(--theme-border)",
@@ -127,30 +133,21 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
     >
       {/* Header */}
       <div
-        className="px-6 py-5 border-b flex items-center justify-between"
+        className="px-4 py-3 border-b flex items-center justify-between"
         style={{ borderColor: "var(--theme-border-subtle)" }}
       >
-        <div>
-          <div className="flex items-center gap-2">
-            <h3
-              className="text-base font-black"
-              style={{ color: "var(--theme-text-main)" }}
-            >
-              Your Travel Preferences
-            </h3>
-            {isEditing && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                <CheckCircle2 className="h-2.5 w-2.5" /> Saved
-              </span>
-            )}
-          </div>
-          <p
-            className="text-xs mt-0.5"
-            style={{ color: "var(--theme-text-muted)" }}
+        <div className="flex items-center gap-2">
+          <h3
+            className="text-sm font-extrabold"
+            style={{ color: "var(--theme-text-main)" }}
           >
-            Quick inputs — group AI matches destinations to everyone&apos;s
-            answers.
-          </p>
+            Your Travel Preferences
+          </h3>
+          {isEditing && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+              <CheckCircle2 className="h-2.5 w-2.5" /> Saved
+            </span>
+          )}
         </div>
         {isEditing && (
           <button
@@ -169,13 +166,13 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
         )}
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-3.5">
         {/* ── Row 1: Budget + Duration side by side ── */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Budget */}
           <div>
             <label
-              className="block text-xs font-bold uppercase tracking-wider mb-1.5"
+              className="block text-[11px] font-bold uppercase tracking-wider mb-1"
               style={{ color: "var(--theme-text-muted)" }}
             >
               Max Budget / Person
@@ -190,7 +187,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
               <input
                 type="number"
                 step="500"
-                className="w-full border rounded-xl px-3 py-2 text-sm font-bold focus:outline-none"
+                className="w-full border rounded-xl px-3 py-1.5 text-sm font-bold focus:outline-none"
                 style={{
                   backgroundColor: "var(--theme-elevated)",
                   borderColor: errors.budget
@@ -202,7 +199,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
               />
             </div>
             {/* Quick Pills */}
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            <div className="flex flex-wrap gap-1.5 mt-1.5">
               {[15, 25, 50, 100].map((k) => {
                 const val = k * 1000;
                 const selected = Number(currentBudget) === val;
@@ -239,10 +236,10 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
           {/* Duration */}
           <div>
             <label
-              className="block text-xs font-bold uppercase tracking-wider mb-1.5"
+              className="block text-[11px] font-bold uppercase tracking-wider mb-1"
               style={{ color: "var(--theme-text-muted)" }}
             >
-              Max Days
+              Max Days ({Number(currentDuration) === 1 ? "1 day" : `up to ${currentDuration || 7}d`})
             </label>
             <div className="flex items-center gap-2">
               <button
@@ -254,7 +251,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
                     { shouldValidate: true },
                   )
                 }
-                className="h-9 w-9 rounded-xl border font-bold text-base cursor-pointer flex items-center justify-center transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="h-8 w-8 rounded-xl border font-bold text-sm cursor-pointer flex items-center justify-center transition hover:opacity-80"
                 style={{
                   borderColor: "var(--theme-border-subtle)",
                   color: "var(--theme-text-main)",
@@ -266,7 +263,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
                 type="number"
                 min="1"
                 max="60"
-                className="flex-1 border rounded-xl px-2 py-2 text-sm font-black text-center focus:outline-none"
+                className="flex-1 border rounded-xl px-2 py-1.5 text-sm font-black text-center focus:outline-none"
                 style={{
                   backgroundColor: "var(--theme-elevated)",
                   borderColor: errors.maxDurationDays
@@ -285,7 +282,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
                     { shouldValidate: true },
                   )
                 }
-                className="h-9 w-9 rounded-xl border font-bold text-base cursor-pointer flex items-center justify-center transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="h-8 w-8 rounded-xl border font-bold text-sm cursor-pointer flex items-center justify-center transition hover:opacity-80"
                 style={{
                   borderColor: "var(--theme-border-subtle)",
                   color: "var(--theme-text-main)",
@@ -294,14 +291,6 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
                 +
               </button>
             </div>
-            <p
-              className="mt-1.5 text-[11px] text-center"
-              style={{ color: "var(--theme-text-muted)" }}
-            >
-              {Number(currentDuration) === 1
-                ? "1 day"
-                : `up to ${currentDuration || 7} days`}
-            </p>
             {errors.maxDurationDays && (
               <p className="mt-0.5 text-xs text-red-500">
                 {errors.maxDurationDays.message}
@@ -313,7 +302,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
         {/* ── Difficulty ── */}
         <div>
           <label
-            className="block text-xs font-bold uppercase tracking-wider mb-2"
+            className="block text-[11px] font-bold uppercase tracking-wider mb-1.5"
             style={{ color: "var(--theme-text-muted)" }}
           >
             Trekking Difficulty
@@ -330,12 +319,14 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
                       key={opt.value}
                       type="button"
                       onClick={() => field.onChange(opt.value)}
-                      className="py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      className="py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       style={{
                         backgroundColor: sel
                           ? "var(--theme-elevated)"
                           : "transparent",
-                        borderColor: "var(--theme-border-subtle)",
+                        borderColor: sel
+                          ? "var(--theme-border-highlight)"
+                          : "var(--theme-border-subtle)",
                         color: sel
                           ? "var(--theme-text-main)"
                           : "var(--theme-text-muted)",
@@ -363,9 +354,9 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
 
         {/* ── Interests ── */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-1.5">
             <label
-              className="text-xs font-bold uppercase tracking-wider"
+              className="text-[11px] font-bold uppercase tracking-wider"
               style={{ color: "var(--theme-text-muted)" }}
             >
               Interests
@@ -390,7 +381,9 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
                     backgroundColor: sel
                       ? "var(--theme-elevated)"
                       : "transparent",
-                    borderColor: "var(--theme-border-subtle)",
+                    borderColor: sel
+                      ? "var(--theme-border-highlight)"
+                      : "var(--theme-border-subtle)",
                     color: sel
                       ? "var(--theme-text-main)"
                       : "var(--theme-text-muted)",
@@ -417,7 +410,7 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
         {/* ── Preferred Month ── */}
         <div>
           <label
-            className="block text-xs font-bold uppercase tracking-wider mb-2"
+            className="block text-[11px] font-bold uppercase tracking-wider mb-1.5"
             style={{ color: "var(--theme-text-muted)" }}
           >
             Preferred Month{" "}
@@ -435,12 +428,14 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
                       key={m.value}
                       type="button"
                       onClick={() => field.onChange(sel ? null : m.value)}
-                      className="px-3 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer"
+                      className="px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer"
                       style={{
                         backgroundColor: sel
                           ? "var(--theme-elevated)"
                           : "transparent",
-                        borderColor: "var(--theme-border-subtle)",
+                        borderColor: sel
+                          ? "var(--theme-border-highlight)"
+                          : "var(--theme-border-subtle)",
                         color: sel
                           ? "var(--theme-text-main)"
                           : "var(--theme-text-muted)",
@@ -455,12 +450,18 @@ export const InlinePreferenceForm = ({ groupId, initialPreference = null }) => {
           />
         </div>
 
-        {/* ── Submit ── */}
-        <div className="pt-1">
+        {/* ── Sticky Submit Bar ── */}
+        <div
+          className="sticky bottom-2 z-10 -mx-4 px-4 py-2.5 border-t backdrop-blur-md rounded-b-2xl"
+          style={{
+            backgroundColor: "var(--theme-surface)",
+            borderColor: "var(--theme-border-subtle)",
+          }}
+        >
           <Button
             type="submit"
             disabled={isSaving || isDeleting}
-            className="w-full rounded-xl font-bold text-sm py-3 cursor-pointer transition-all hover:brightness-95 active:scale-[0.98]"
+            className="w-full h-10 rounded-xl font-bold text-xs cursor-pointer transition-all hover:brightness-95 active:scale-[0.98] shadow-sm"
             style={{
               backgroundColor: "var(--theme-btn-bg, #c8ff00)",
               color: "var(--theme-btn-text, #06110d)",
