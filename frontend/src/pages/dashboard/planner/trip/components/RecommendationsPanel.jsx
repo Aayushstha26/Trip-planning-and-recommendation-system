@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  ArrowRight,
   Calendar,
   Check,
   ChevronDown,
@@ -13,6 +15,7 @@ import {
   Mountain,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
   Vote,
   Wallet,
   X,
@@ -319,6 +322,26 @@ export const RecommendationsPanel = ({
                 </span>
               </div>
             </div>
+
+            {group?.destinationId && (
+              <div className="pt-1">
+                <Button
+                  asChild
+                  size="sm"
+                  className="rounded-xl font-bold text-xs cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--theme-btn-bg, #c8ff00)",
+                    color: "var(--theme-btn-text, #06110d)",
+                  }}
+                >
+                  <Link to={`/dashboard/planner/${group.id}/itinerary`}>
+                    <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                    {isOwner ? "Plan itinerary" : "View itinerary"}
+                    <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
 

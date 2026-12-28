@@ -14,6 +14,7 @@ import TripLayout, { TripIndexRedirect } from "../pages/dashboard/planner/trip/T
 import TripMembersPage from "../pages/dashboard/planner/trip/TripMembersPage";
 import TripPreferencesPage from "../pages/dashboard/planner/trip/TripPreferencesPage";
 import TripDestinationPage from "../pages/dashboard/planner/trip/TripDestinationPage";
+import TripItineraryPage from "../pages/dashboard/planner/trip/TripItineraryPage";
 import Explore from "../pages/dashboard/explore/Explore";
 import DestinationDetails from "../pages/dashboard/explore/DestinationDetails";
 import Profile from "../pages/dashboard/profile/Profile";
@@ -91,6 +92,11 @@ const RedirectShortPlanner = () => {
   return <Navigate to={`/dashboard/planner/${id}${suffix}${search}`} replace />;
 };
 
+const RedirectGroupItinerary = () => {
+  const { groupId } = useParams();
+  return <Navigate to={`/dashboard/planner/${groupId}/itinerary`} replace />;
+};
+
 export const AppRoutes = () => {
   return (
     <Routes>
@@ -116,6 +122,7 @@ export const AppRoutes = () => {
             <Route path="members" element={<TripMembersPage />} />
             <Route path="preferences" element={<TripPreferencesPage />} />
             <Route path="destination" element={<TripDestinationPage />} />
+            <Route path="itinerary" element={<TripItineraryPage />} />
             <Route path="vote" element={<Navigate to="../destination" replace />} />
           </Route>
           <Route path="explore" element={<Explore />} />
@@ -137,6 +144,7 @@ export const AppRoutes = () => {
       <Route path="/planner" element={<Navigate to="/dashboard/planner" replace />} />
       <Route path="/planner/:id" element={<RedirectShortPlanner />} />
       <Route path="/planner/:id/*" element={<RedirectShortPlanner />} />
+      <Route path="/groups/:groupId/itinerary" element={<RedirectGroupItinerary />} />
 
       {/* ── 404 ── */}
       <Route path="*" element={<NotFound />} />

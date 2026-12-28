@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useGroupDetails } from "@/hooks/useGroup";
 import { useGroupVotes } from "@/hooks/useVotes";
+import { useGroupItinerary } from "@/hooks/useItinerary";
 import { useAppSelector } from "@/store/hooks";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -27,6 +28,7 @@ const PAGE_TITLES = {
   members: "Members",
   preferences: "Preferences",
   destination: "Destination",
+  itinerary: "Itinerary",
 };
 
 export function TripIndexRedirect() {
@@ -68,6 +70,12 @@ export default function TripLayout() {
     error: votesError,
     refetch: refetchVotes,
   } = useGroupVotes(groupId, { enabled: Boolean(group) });
+  const {
+    data: itinerary,
+    isLoading: isItineraryLoading,
+    error: itineraryError,
+    refetch: refetchItinerary,
+  } = useGroupItinerary(groupId, { enabled: Boolean(group?.destinationId) });
 
   if (isLoading) {
     return (
@@ -158,6 +166,11 @@ export default function TripLayout() {
       label: "Destination",
       status: isFinalized ? "lock" : allReady ? "Voting" : null,
     },
+    {
+      to: `/dashboard/planner/${groupId}/itinerary`,
+      label: "Itinerary",
+      status: itinerary ? "tick" : isFinalized ? "AI" : null,
+    },
   ];
 
   const outletContext = {
@@ -176,6 +189,10 @@ export default function TripLayout() {
     isVotesFetching,
     votesError,
     refetchVotes,
+    itinerary,
+    isItineraryLoading,
+    itineraryError,
+    refetchItinerary,
   };
 
   return (
@@ -241,7 +258,7 @@ export default function TripLayout() {
       {showInlineSwitcher && (
         <nav
           aria-label="Trip sections"
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2"
         >
           {switcherItems.map((item) => (
             <NavLink
