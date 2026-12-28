@@ -4,6 +4,7 @@ import { useAppSelector } from "@/store/hooks";
 import { useLogout } from "@/hooks/useAuth";
 import { useGroupDetails } from "@/hooks/useGroup";
 import { useGroupVotes } from "@/hooks/useVotes";
+import { useGroupItinerary } from "@/hooks/useItinerary";
 import { toast } from "sonner";
 import {
   Sidebar,
@@ -80,6 +81,9 @@ export default function DashboardSidebar() {
   });
   const { data: activeVotes } = useGroupVotes(activeTripId, {
     enabled: Boolean(activeTripId),
+  });
+  const { data: activeItinerary } = useGroupItinerary(activeTripId, {
+    enabled: Boolean(activeTrip?.destinationId),
   });
 
   const tripMembers = activeTrip?.members || [];
@@ -275,6 +279,36 @@ export default function DashboardSidebar() {
                                   }}
                                 >
                                   Voting
+                                </span>
+                              ) : null}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={location.pathname.endsWith("/itinerary")}
+                          >
+                            <NavLink
+                              to={`/dashboard/planner/${activeTripId}/itinerary`}
+                              className="justify-between"
+                            >
+                              <span>Itinerary</span>
+                              {activeItinerary ? (
+                                <span className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-emerald-500/15 text-emerald-500">
+                                  <Check className="h-3 w-3" />
+                                </span>
+                              ) : isTripFinalized ? (
+                                <span
+                                  className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md"
+                                  style={{
+                                    backgroundColor:
+                                      "var(--theme-btn-bg, #c8ff00)",
+                                    color: "var(--theme-btn-text, #06110d)",
+                                  }}
+                                >
+                                  AI
                                 </span>
                               ) : null}
                             </NavLink>

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { groupApi } from '@/api/groupApi'
 import { RECOMMENDATION_KEYS } from './useRecommendations'
+import { ITINERARY_KEYS } from './useItinerary'
 
 export const GROUP_KEYS = {
   all: ['groups'],
@@ -119,6 +120,7 @@ export const useSelectDestination = (options = {}) => {
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: GROUP_KEYS.detail(variables.groupId) })
       queryClient.invalidateQueries({ queryKey: GROUP_KEYS.myGroups() })
+      queryClient.invalidateQueries({ queryKey: ITINERARY_KEYS.group(variables.groupId) })
       if (onSuccess) {
         onSuccess(data, variables, context)
       }
